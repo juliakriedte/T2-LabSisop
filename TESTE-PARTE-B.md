@@ -40,9 +40,12 @@ git fetch && git switch modulo-sstf-parte-b
 
 ### Buildroot com trace-cmd e kernel com ftrace (Codespace)
 
+O `.config` agora é reproduzível a partir de `configs/t2_defconfig` (não precisa mais
+editar manualmente nem rodar `make menuconfig`):
+
 ```sh
+make t2_defconfig
 grep -E "TRACE_CMD|PRE_BUILD|OVERLAY|FRAGMENT" .config
-grep -E "CONFIG_FTRACE=|CONFIG_BLK_DEV_IO_TRACE=|IOSCHED" output/build/linux-6.12.27/.config
 ```
 
 Tem que aparecer:
@@ -52,23 +55,22 @@ Tem que aparecer:
 | `.config` | `BR2_PACKAGE_TRACE_CMD=y` |
 | `.config` | `BR2_ROOTFS_PRE_BUILD_SCRIPT="custom-scripts/pre-build.sh"` |
 | `.config` | `BR2_ROOTFS_OVERLAY="overlay"` |
-| kernel | `CONFIG_FTRACE=y` e `CONFIG_BLK_DEV_IO_TRACE=y` |
-| kernel | `CONFIG_MQ_IOSCHED_DEADLINE=y` e `CONFIG_MQ_IOSCHED_KYBER=y` |
+| `.config` | `BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="custom-scripts/linux.fragment"` |
 
-Sem ftrace o módulo compila, mas o `trace_printk` não grava nada e o `trace-cmd` não
-encontra os eventos `block:`. Para ligar: `make menuconfig` → Target packages →
-Debugging, profiling and benchmark → `trace-cmd`; e no kernel, um fragmento
-(`BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES`) com:
+O fragmento (`custom-scripts/linux.fragment`) já traz `CONFIG_FTRACE=y`, necessário
+para o `trace_printk()` e os eventos `block:`. Testado no WSL: os eventos de bloco e o
+`trace_printk()` funcionam normalmente mesmo sem `CONFIG_BLK_DEV_IO_TRACE` (ele ativa a
+API antiga do `blktrace`, que é uma coisa separada do `ftrace`) — o fragmento mantém a
+opção ligada, mas ela não é necessária.
 
+Depois do `make t2_defconfig`, confira o scheduler no kernel já compilado:
+
+```sh
+grep -E "CONFIG_MQ_IOSCHED_DEADLINE=|CONFIG_MQ_IOSCHED_KYBER=" output/build/linux-6.12.27/.config
 ```
-CONFIG_FTRACE=y
-CONFIG_BLK_DEV_IO_TRACE=y
-```
 
-seguido de `make linux-reconfigure` e `make`.
-
-> Obs.: o `.config` ainda não está versionado no repo. Ele faz parte da entrega, então
-> precisa ser commitado (parte A).
+> O `.config` em si continua fora do git (`/.config` no `.gitignore`, convenção do
+> Buildroot); o que fica versionado e reproduz tudo é o `configs/t2_defconfig`.
 
 ### Disco de testes de 1 GB (Codespace)
 

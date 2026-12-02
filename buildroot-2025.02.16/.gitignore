@@ -14,3 +14,11 @@
 *~
 *.pyc
 /br.log
+/sdb.bin
+/traces/*.dat
+*.ko
+*.mod
+*.mod.c
+Module.symvers
+modules.order
+.*.cmd
